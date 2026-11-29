@@ -73,10 +73,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => LoginScreen(
           appTipo: AppTipo.repartidor,
           tituloApp: 'PaPedir Repartidor',
+          // Mismo logo que cliente y tienda (sin fondo blanco), desde core.
           logo: Image.asset(
-            'assets/images/Logo.png',
-            height: 92,
-            fit: BoxFit.contain,
+            'assets/login/logo.png',
+            package: 'core',
+            height: 110,
           ),
           onIrARegistro: () => context.push('/registro'),
           onOlvidePassword: () => context.push('/recuperar-password'),

@@ -7,8 +7,11 @@ import 'package:core/core.dart'
         authProvider,
         dioProvider,
         preferenciasRemotasProvider,
-        fcmServiceProvider;
+        fcmServiceProvider,
+        LocalNotificationsService;
+import 'package:core/push/avisos.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,25 +21,55 @@ import 'core/tema.dart';
 import 'core/temas_fcm.dart';
 import 'core/tienda_activa.dart';
 import 'features/home/home_shell.dart';
+import 'features/home/navegacion_provider.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/recuperar/recuperar_screen.dart';
 import 'features/registro/screens/registro_screen.dart';
 import 'features/terminos/terminos_pendientes_screen.dart';
 
+/// Estado de Riverpod de la app; se crea en main() para poder cambiar de
+/// pestaña cuando se toca una notificación.
+late final ProviderContainer _estado;
+
+/// Navegador de la app. Se crea uno nuevo cada vez que cambia la llave del
+/// MaterialApp: si se reusara, Flutter conservaría la navegación anterior.
+var _navegador = GlobalKey<NavigatorState>();
+String? _llaveNavegador;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp();
+    // App en segundo plano o cerrada (Android muestra la notificación).
+    FirebaseMessaging.onBackgroundMessage(avisoEnSegundoPlano);
+    // App abierta: la notificación se muestra con flutter_local_notifications.
+    await LocalNotificationsService.instance.inicializar(
+      onTapNotificacion: (payload) => _abrirAviso(datosDeAviso(payload)),
+    );
   } catch (_) {
     // Sin Firebase la app sigue funcionando; solo se pierden las notificaciones.
   }
   final prefs = await SharedPreferences.getInstance();
+  _estado = ProviderContainer(
+    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+  );
   runApp(
-    ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    UncontrolledProviderScope(
+      container: _estado,
       child: const PaPedirTienda(),
     ),
   );
+}
+
+/// Al tocar un aviso de pedido (nuevo, cancelado...) se abre la pestaña
+/// Pedidos. Los avisos de la consola solo abren la app.
+void _abrirAviso(Map<String, dynamic> datos) {
+  final tipo = '${datos['tipo'] ?? ''}'.toLowerCase();
+  if (datos['pedidoId'] == null && !tipo.contains('pedido')) return;
+  despuesDelCuadro(() {
+    _navegador.currentState?.popUntil((ruta) => ruta.isFirst);
+    _estado.read(indiceNavegacionProvider.notifier).ir(0);
+  });
 }
 
 const _bienvenida = [
@@ -88,6 +121,11 @@ class PaPedirTienda extends ConsumerWidget {
             .catchError((Object _) {});
         // Temas de Cloud Messaging que se envían desde la consola de Firebase.
         suscribirTemas(const ['novedades', 'tiendas']);
+        // Listener global: primer plano, segundo plano y app cerrada.
+        escucharAvisos(
+          ref.read(fcmServiceProvider),
+          alTocar: _abrirAviso,
+        ).catchError((Object _) {});
       }
     });
 
@@ -144,9 +182,16 @@ class PaPedirTienda extends ConsumerWidget {
       inicio = const HomeShell();
     }
 
+    final llave = '$autenticado|$pendiente|$onboardingVisto';
+    if (llave != _llaveNavegador) {
+      _llaveNavegador = llave;
+      _navegador = GlobalKey<NavigatorState>();
+    }
+
     return MaterialApp(
       // La llave reinicia la navegación al entrar, salir o ser aprobado.
-      key: ValueKey<String>('$autenticado|$pendiente|$onboardingVisto'),
+      key: ValueKey<String>(llave),
+      navigatorKey: _navegador,
       title: 'PaPedir Tienda',
       debugShowCheckedModeBanner: false,
       theme: _tema(Brightness.light),
