@@ -1,5 +1,12 @@
 import 'package:core/core.dart'
-    show Tokens, authProvider, dioProvider, tokenStorageProvider;
+    show
+        AppTipo,
+        Tokens,
+        authProvider,
+        dioProvider,
+        firebaseLoginProvider,
+        registrarConCorreoVerificado,
+        tokenStorageProvider;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,6 +51,35 @@ class RegistroState {
 class RegistroNotifier extends AutoDisposeNotifier<RegistroState> {
   @override
   RegistroState build() => const RegistroState();
+
+  /// "Regístrate" con correo verificado: crea la cuenta en Firebase, espera
+  /// a que el usuario abra el enlace y la registra en PaPedir.
+  /// true si la sesión quedó iniciada.
+  Future<bool> registrarConEnlace(
+    BuildContext context, {
+    required String nombre,
+    required String email,
+    required String telefono,
+    required String password,
+  }) async {
+    state = const RegistroState(cargando: true);
+    final error = await registrarConCorreoVerificado(
+      context,
+      ref.read(firebaseLoginProvider),
+      app: AppTipo.cliente,
+      email: email,
+      password: password,
+      registro: {
+        'nombre': nombre,
+        'telefono': telefono,
+        'aceptoTerminos': true,
+      },
+    );
+    // Con sesión la app cambia de pantalla y este formulario se cierra.
+    if (!context.mounted) return error == null;
+    state = RegistroState(error: (error ?? '').isEmpty ? null : error);
+    return error == null;
+  }
 
   /// Devuelve true si la cuenta se creó y la sesión quedó iniciada.
   Future<bool> registrar({

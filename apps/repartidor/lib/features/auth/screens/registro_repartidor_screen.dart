@@ -52,6 +52,44 @@ class RegistroFormNotifier extends AutoDisposeNotifier<RegistroFormState> {
     state = state.copyWith(ocultarPassword: !state.ocultarPassword);
   }
 
+  /// "Regístrate" con correo verificado: crea la cuenta en Firebase, espera
+  /// a que el repartidor abra el enlace y lo registra en PaPedir.
+  /// true si la sesión quedó iniciada.
+  Future<bool> registrarConEnlace(
+    BuildContext context, {
+    required String nombre,
+    required String email,
+    required String telefono,
+    required String password,
+  }) async {
+    if (!state.aceptoTerminos) {
+      state = state.copyWith(
+        errorGeneral: 'Debes aceptar el aviso de privacidad y los términos.',
+      );
+      return false;
+    }
+    state = state.copyWith(cargando: true, errorGeneral: null, erroresCampos: {});
+    final error = await registrarConCorreoVerificado(
+      context,
+      ref.read(firebaseLoginProvider),
+      app: AppTipo.repartidor,
+      email: email.trim(),
+      password: password,
+      registro: {
+        'nombre': nombre.trim(),
+        'telefono': telefono.trim(),
+        'aceptoTerminos': true,
+      },
+    );
+    // Con sesión el router lleva a "cuenta en revisión".
+    if (!context.mounted) return error == null;
+    state = state.copyWith(
+      cargando: false,
+      errorGeneral: (error ?? '').isEmpty ? null : error,
+    );
+    return error == null;
+  }
+
   Future<bool> registrar({
     required String nombre,
     required String email,
@@ -245,13 +283,16 @@ class _RegistroRepartidorScreenState
                   : () async {
                       final ok = await ref
                           .read(registroFormProvider.notifier)
-                          .registrar(
+                          .registrarConEnlace(
+                            context,
                             nombre: _nombreCtrl.text,
                             email: _emailCtrl.text,
                             telefono: _telefonoCtrl.text,
                             password: _passwordCtrl.text,
                           );
-                      if (ok && context.mounted) {
+                      if (ok &&
+                          context.mounted &&
+                          Navigator.of(context).canPop()) {
                         Navigator.of(context).pop();
                       }
                     },

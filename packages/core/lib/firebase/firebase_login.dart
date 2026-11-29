@@ -138,6 +138,20 @@ class FirebaseLogin {
     return _canjear(app);
   }
 
+  /// "Usar otro correo": borra la cuenta de Firebase recién creada que no se
+  /// verificó, para que ese correo se pueda volver a usar.
+  Future<void> descartarCuentaSinVerificar() async {
+    final u = _auth.currentUser;
+    if (u != null && !u.emailVerified) {
+      try {
+        await u.delete();
+      } catch (_) {
+        // Si Firebase pide volver a entrar para borrarla, solo se cierra.
+      }
+    }
+    await cerrarSesion();
+  }
+
   /// Recuperar contraseña de una cuenta de Firebase.
   Future<void> recuperarPassword(String email) =>
       _auth.sendPasswordResetEmail(email: email.trim());

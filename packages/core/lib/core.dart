@@ -39,6 +39,7 @@ export 'chat/chat_pedido_sheet.dart';
 // Firebase (ACUERDOS §13): login con Google/GitHub/correo, preferencias en
 // Firestore y foto de perfil en Storage.
 export 'auth/screens/completar_registro_screen.dart';
+export 'auth/screens/registro_correo_verificado.dart';
 export 'firebase/avatar.dart';
 export 'firebase/firebase_login.dart';
 export 'firebase/preferencias_remotas.dart';
