@@ -2,22 +2,41 @@ import 'package:core/core.dart' show guardarPreferenciasRemotas;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tema elegido (claro, oscuro o el del teléfono). Se guarda en Firestore
-/// (`usuarios/{uid}.tema`, ACUERDOS §13) y se sincroniza entre teléfonos.
+/// Se reemplaza en main() con la instancia ya cargada.
+final sharedPreferencesProvider = Provider<SharedPreferences>(
+  (ref) => throw UnimplementedError(
+    'Falta sobreescribir sharedPreferencesProvider en main()',
+  ),
+);
+
+/// Tema elegido (claro, oscuro o el del teléfono). Se guarda en el
+/// dispositivo (para que siga igual al cerrar la app) y en Firestore
+/// (`usuarios/{uid}.tema`, ACUERDOS §13) para sincronizar entre teléfonos.
 class TemaNotifier extends Notifier<ThemeMode> {
+  static const _clave = 'tema';
+
   @override
-  ThemeMode build() => ThemeMode.system;
+  ThemeMode build() {
+    final guardado = ref.watch(sharedPreferencesProvider).getString(_clave);
+    return ThemeMode.values.firstWhere(
+      (m) => m.name == guardado,
+      orElse: () => ThemeMode.system,
+    );
+  }
 
   Future<void> cambiar(ThemeMode modo, {bool remoto = true}) async {
     state = modo;
+    await ref.read(sharedPreferencesProvider).setString(_clave, modo.name);
     if (remoto) await guardarPreferenciasRemotas({'tema': _aRemoto[modo]});
   }
 
-  /// Valor que llegó de Firestore: se aplica sin volver a guardarlo.
+  /// Valor que llegó de Firestore (otro teléfono): se aplica y se guarda
+  /// en el dispositivo sin volver a mandarlo a Firestore.
   void aplicarRemoto(String? valor) {
     final modo = _deRemoto[valor];
-    if (modo != null && modo != state) state = modo;
+    if (modo != null && modo != state) cambiar(modo, remoto: false);
   }
 
   static const _aRemoto = {

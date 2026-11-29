@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'core/preferencias.dart';
 import 'core/tema.dart';
 import 'features/onboarding/providers/onboarding_provider.dart';
@@ -19,7 +20,14 @@ Future<void> main() async {
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   await LocalNotificationsService.instance.inicializar();
 
-  runApp(const ProviderScope(child: RepartidorApp()));
+  // El tema guardado se lee antes de dibujar la app (sin parpadeo).
+  final prefs = await SharedPreferences.getInstance();
+  runApp(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const RepartidorApp(),
+    ),
+  );
 }
 
 class RepartidorApp extends ConsumerStatefulWidget {
