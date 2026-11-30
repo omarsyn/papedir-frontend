@@ -3041,3 +3041,6 @@ time {
 .ubicacion-entrada {
   z-index: 2;
 }
+
+.ficha-tienda { display: grid; gap: 4px; }
+.ficha-tienda + .ficha-tienda { margin-top: 12px; }
