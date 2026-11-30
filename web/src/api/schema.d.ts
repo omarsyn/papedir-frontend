@@ -3530,6 +3530,13 @@ export interface components {
                 id?: string;
                 nombre?: string;
                 abierta?: boolean;
+                /** @example comida */
+                categoria?: string;
+                /** @example 4611234567 */
+                telefono?: string | null;
+                /** @example Av. Tecnológico 570, Centro, Celaya */
+                direccion?: string;
+                ubicacion?: components["schemas"]["Coordenadas"];
             }[];
             vehiculo?: components["schemas"]["Vehiculo"] | null;
             /** @description Repartidor y tienda; true si sus documentos requeridos están aprobados */
