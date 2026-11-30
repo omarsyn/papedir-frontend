@@ -26,22 +26,27 @@ class MiTiendaNotifier extends AutoDisposeAsyncNotifier<MiTienda> {
 
   TiendaRepository get _repo => ref.read(tiendaRepositoryProvider);
 
+  // La API responde solo con los campos que cambiaron (sin nombre, foto,
+  // etc.), así que después de cada cambio se vuelve a leer la tienda
+  // completa. Si no, la tarjeta mostraba "null" al abrir o cerrar.
   Future<void> cambiarAbierta(bool abierta) async {
-    state = AsyncData(await _repo.actualizar({'abierta': abierta}));
+    await _repo.actualizar({'abierta': abierta});
+    state = AsyncData(await _repo.miTienda());
   }
 
   Future<void> cambiarTiempo(int minutos) async {
-    state = AsyncData(
-      await _repo.actualizar({'tiempoPreparacionMin': minutos}),
-    );
+    await _repo.actualizar({'tiempoPreparacionMin': minutos});
+    state = AsyncData(await _repo.miTienda());
   }
 
   Future<void> pausar(int minutos) async {
-    state = AsyncData(await _repo.pausar(minutos));
+    await _repo.pausar(minutos);
+    state = AsyncData(await _repo.miTienda());
   }
 
   Future<void> quitarPausa() async {
-    state = AsyncData(await _repo.quitarPausa());
+    await _repo.quitarPausa();
+    state = AsyncData(await _repo.miTienda());
   }
 }
 

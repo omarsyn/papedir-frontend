@@ -6,8 +6,11 @@ import 'package:core/core.dart'
         authProvider,
         dioProvider,
         preferenciasRemotasProvider,
-        fcmServiceProvider;
+        fcmServiceProvider,
+        LocalNotificationsService;
+import 'package:core/push/avisos.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,13 +21,26 @@ import 'core/temas_fcm.dart';
 import 'features/auth/screens/register_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'features/pedidos/screens/pedido_detalle_screen.dart';
 import 'features/recuperar/recuperar_screen.dart';
 import 'features/terminos/terminos_pendientes_screen.dart';
+
+/// Navegador de la app, para abrir un pedido al tocar una notificación.
+/// Se crea uno nuevo cada vez que cambia la llave del MaterialApp (iniciar o
+/// cerrar sesión): si se reusara, Flutter conservaría la navegación anterior.
+var _navegador = GlobalKey<NavigatorState>();
+String? _llaveNavegador;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp();
+    // App en segundo plano o cerrada (Android muestra la notificación).
+    FirebaseMessaging.onBackgroundMessage(avisoEnSegundoPlano);
+    // App abierta: la notificación se muestra con flutter_local_notifications.
+    await LocalNotificationsService.instance.inicializar(
+      onTapNotificacion: (payload) => _abrirAviso(datosDeAviso(payload)),
+    );
   } catch (_) {
     // Sin Firebase la app sigue funcionando; solo se pierden las notificaciones.
   }
@@ -35,6 +51,20 @@ Future<void> main() async {
       child: const PaPedirCliente(),
     ),
   );
+}
+
+/// Al tocar una notificación con `pedidoId` (pedido aceptado, en camino...)
+/// se abre el detalle del pedido. Los avisos de la consola solo abren la app.
+void _abrirAviso(Map<String, dynamic> datos) {
+  final pedidoId = datos['pedidoId']?.toString();
+  if (pedidoId == null || pedidoId.isEmpty) return;
+  despuesDelCuadro(() {
+    _navegador.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => PedidoDetalleScreen(pedidoId: pedidoId),
+      ),
+    );
+  });
 }
 
 const _bienvenida = [
@@ -87,6 +117,11 @@ class PaPedirCliente extends ConsumerWidget {
           'novedades',
           if (ref.read(promocionesProvider)) 'promociones',
         ]);
+        // Listener global: primer plano, segundo plano y app cerrada.
+        escucharAvisos(
+          ref.read(fcmServiceProvider),
+          alTocar: _abrirAviso,
+        ).catchError((Object _) {});
       }
     });
 
@@ -133,9 +168,16 @@ class PaPedirCliente extends ConsumerWidget {
       inicio = const HomeShell();
     }
 
+    final llave = '$autenticado|$onboardingVisto';
+    if (llave != _llaveNavegador) {
+      _llaveNavegador = llave;
+      _navegador = GlobalKey<NavigatorState>();
+    }
+
     return MaterialApp(
       // La llave reinicia la navegación al iniciar o cerrar sesión.
-      key: ValueKey<String>('$autenticado|$onboardingVisto'),
+      key: ValueKey<String>(llave),
+      navigatorKey: _navegador,
       title: 'PaPedir',
       debugShowCheckedModeBanner: false,
       theme: _tema(Brightness.light),

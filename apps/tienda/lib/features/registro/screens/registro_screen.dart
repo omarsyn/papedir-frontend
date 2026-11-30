@@ -42,6 +42,7 @@ class RegistroScreen extends ConsumerWidget {
           negocio: c.negocio.text.trim(),
           direccion: c.direccion.text.trim(),
           firebase: firebase != null,
+          contexto: firebase == null ? context : null,
         );
     if (ok && context.mounted && Navigator.of(context).canPop()) {
       Navigator.of(context).pop();

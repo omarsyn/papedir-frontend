@@ -26,6 +26,16 @@ class LocalNotificationsService {
     playSound: true,
   );
 
+  /// Avisos generales de Cliente y Tienda: pedidos y temas de la consola.
+  static const AndroidNotificationChannel _canalAvisos =
+      AndroidNotificationChannel(
+    'papedir_avisos',
+    'Avisos de PaPedir',
+    description: 'Estado de tus pedidos, novedades y promociones',
+    importance: Importance.high,
+    playSound: true,
+  );
+
   bool _inicializado = false;
 
   Future<void> inicializar({
@@ -51,6 +61,7 @@ class LocalNotificationsService {
     await androidPlugin?.requestNotificationsPermission();
     await androidPlugin?.createNotificationChannel(_canalPedidos);
     await androidPlugin?.createNotificationChannel(_canalCuenta);
+    await androidPlugin?.createNotificationChannel(_canalAvisos);
 
     _inicializado = true;
   }
@@ -120,7 +131,7 @@ class LocalNotificationsService {
   Future<void> mostrarBienvenidaRepartidor() async {
     await _plugin.show(
       id: 1003,
-      title: 'Bienvenido a Papedir Repartidor',
+      title: 'Bienvenido a PaPedir Repartidor',
       body: 'Conéctate para recibir pedidos',
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
@@ -133,6 +144,31 @@ class LocalNotificationsService {
         iOS: const DarwinNotificationDetails(presentSound: true),
       ),
       payload: '/mapa',
+    );
+  }
+
+  /// Muestra un mensaje de FCM que llegó con la app abierta (Android no lo
+  /// muestra solo en primer plano). [payload] vuelve al tocar la notificación.
+  Future<void> mostrarAviso({
+    required String titulo,
+    required String cuerpo,
+    String? payload,
+  }) async {
+    await _plugin.show(
+      id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
+      title: titulo,
+      body: cuerpo,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _canalAvisos.id,
+          _canalAvisos.name,
+          channelDescription: _canalAvisos.description,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: const DarwinNotificationDetails(presentSound: true),
+      ),
+      payload: payload,
     );
   }
 }

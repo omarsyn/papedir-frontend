@@ -147,7 +147,10 @@ class _ViajeActivoScreenState extends ConsumerState<ViajeActivoScreen> {
       if (next.viajeFinalizado && !(prev?.viajeFinalizado ?? false)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('¡Viaje completado con éxito!'),
+            content: Text(
+              '¡Viaje completado con éxito!',
+              style: TextStyle(color: Colors.white),
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -157,7 +160,10 @@ class _ViajeActivoScreenState extends ConsumerState<ViajeActivoScreen> {
           next.mensajeError != prev?.mensajeError) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(next.mensajeError!),
+            content: Text(
+              next.mensajeError!,
+              style: const TextStyle(color: Colors.white),
+            ),
             backgroundColor: Colors.red.shade700,
           ),
         );
@@ -231,7 +237,7 @@ class _ViajeActivoScreenState extends ConsumerState<ViajeActivoScreen> {
         children: [
           // Resumen financiero del viaje
           Container(
-            color: Colors.blue.shade50,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -383,7 +389,9 @@ class _ViajeActivoScreenState extends ConsumerState<ViajeActivoScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      p.direccion,
+                      p.etaMin == null || p.completada
+                          ? p.direccion
+                          : '~${p.etaMin} min · ${p.direccion}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -503,6 +511,26 @@ class _TarjetaParadaActiva extends StatelessWidget {
                   ),
             ),
             Text(parada.direccion),
+            if (parada.etaMin != null) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule,
+                    size: 16,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Llegas en ~${parada.etaMin} min',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (!esTienda &&
                 pedido.destino.referencias != null &&
                 pedido.destino.referencias!.isNotEmpty) ...[
@@ -566,20 +594,6 @@ class _TarjetaParadaActiva extends StatelessWidget {
                 label: const Text('Chat con cliente'),
               ),
             ],
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: procesando ? null : onAccionPrincipal,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: procesando
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_textoBoton()),
-            ),
             const SizedBox(height: 10),
             FilledButton(
               onPressed: procesando ? null : onAccionPrincipal,

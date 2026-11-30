@@ -7,6 +7,7 @@ import 'package:core/core.dart'
         authProvider,
         dioProvider,
         firebaseLoginProvider,
+        registrarConCorreoVerificado,
         tokenStorageProvider;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,6 +103,7 @@ class RegistroNotifier extends AutoDisposeNotifier<RegistroState> {
     required String negocio,
     required String direccion,
     bool firebase = false,
+    BuildContext? contexto,
   }) async {
     final ubicacion = state.ubicacion;
     if (ubicacion == null) {
@@ -143,6 +145,30 @@ class RegistroNotifier extends AutoDisposeNotifier<RegistroState> {
       }
       state = state.copyWith(cargando: false);
       return r is SesionIniciada;
+    }
+    // "Regístrate" con correo verificado: Firebase manda un enlace y, al
+    // abrirlo, se registra la tienda en PaPedir.
+    if (contexto != null) {
+      final error = await registrarConCorreoVerificado(
+        contexto,
+        ref.read(firebaseLoginProvider),
+        app: AppTipo.tienda,
+        email: email,
+        password: password,
+        registro: {
+          'nombre': nombre,
+          'telefono': telefono,
+          'aceptoTerminos': true,
+          'tienda': datosTienda,
+        },
+      );
+      // Con sesión la app pasa a "cuenta en revisión".
+      if (!contexto.mounted) return error == null;
+      state = state.copyWith(
+        cargando: false,
+        error: (error ?? '').isEmpty ? null : error,
+      );
+      return error == null;
     }
     try {
       final r = await conApiError(

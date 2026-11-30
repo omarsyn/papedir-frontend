@@ -12,7 +12,8 @@ class RegisterScreen extends ConsumerWidget {
     if (!c.form.currentState!.validate()) return;
     final ok = await ref
         .read(registroProvider.notifier)
-        .registrar(
+        .registrarConEnlace(
+          context,
           nombre: c.nombre.text.trim(),
           email: c.email.text.trim(),
           telefono: c.telefono.text.trim(),
