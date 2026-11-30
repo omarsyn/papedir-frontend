@@ -30,12 +30,15 @@ class RevisionScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final motivo = ref.watch(motivoRechazoProvider).valueOrNull;
+    // Recién registrado: primero sube sus documentos, luego espera revisión.
+    final docs = ref.watch(documentosProvider).valueOrNull;
+    final subirPrimero = motivo == null && docs != null && faltanDocumentos(docs);
     final esquema = Theme.of(context).colorScheme;
     final texto = Theme.of(context).textTheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cuenta en revisión'),
+        title: Text(subirPrimero ? 'Sube tus documentos' : 'Cuenta en revisión'),
         actions: [
           IconButton(
             tooltip: 'Cerrar sesión',
@@ -51,13 +54,19 @@ class RevisionScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(20),
             children: [
               Icon(
-                motivo == null ? Icons.hourglass_top : Icons.edit_note,
+                subirPrimero
+                    ? Icons.badge_outlined
+                    : motivo == null
+                    ? Icons.hourglass_top
+                    : Icons.edit_note,
                 size: 64,
                 color: motivo == null ? esquema.primary : esquema.error,
               ),
               const SizedBox(height: 12),
               Text(
-                motivo == null
+                subirPrimero
+                    ? 'Último paso: tus documentos'
+                    : motivo == null
                     ? 'Estamos revisando tu solicitud'
                     : 'Tu solicitud necesita cambios',
                 textAlign: TextAlign.center,
@@ -65,7 +74,11 @@ class RevisionScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                motivo == null
+                subirPrimero
+                    ? 'Sube una foto clara de cada documento obligatorio (*). '
+                          'Cuando estén todos, soporte revisa tu cuenta y te '
+                          'avisamos al aprobarla.'
+                    : motivo == null
                     ? 'Soporte revisa tus datos y documentos. Te avisaremos '
                           'con una notificación cuando tu cuenta esté aprobada.'
                     : 'Corrige lo que te pide soporte y vuelve a enviar tus '

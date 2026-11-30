@@ -39,6 +39,12 @@ class DocumentoRequerido {
 
 /// Lista de documentos del repartidor (INE, licencia...). Admin los edita en
 /// la web, así que la lista no está fija en la app.
+///
+/// true si falta subir (o volver a subir) algún documento obligatorio.
+bool faltanDocumentos(List<DocumentoRequerido> lista) => lista.any(
+  (d) => d.requerido && (d.estado == null || d.estado == 'rechazado'),
+);
+
 final documentosProvider =
     FutureProvider.autoDispose<List<DocumentoRequerido>>((ref) async {
       final r = await ref.read(dioProvider).get<List<dynamic>>('/documentos');
@@ -179,7 +185,7 @@ class ListaDocumentos extends ConsumerWidget {
 
   static String _textoEstado(DocumentoRequerido d) => switch (d.estado) {
     'aprobado' => 'Aprobado',
-    'pendiente' => 'En revisión',
+    'pendiente' => 'Enviado · en revisión',
     'rechazado' =>
       'Rechazado${d.motivo == null ? '' : ': ${d.motivo}'} · vuelve a subirlo',
     _ => 'Falta subirlo',
@@ -196,7 +202,8 @@ class _IconoEstado extends StatelessWidget {
     final esquema = Theme.of(context).colorScheme;
     return switch (estado) {
       'aprobado' => const Icon(Icons.verified, color: Colors.green),
-      'pendiente' => const Icon(Icons.hourglass_top, color: Colors.orange),
+      // Ya lo subió: verde aunque soporte aún no lo revise.
+      'pendiente' => const Icon(Icons.check_circle, color: Colors.green),
       'rechazado' => Icon(Icons.cancel, color: esquema.error),
       _ => Icon(Icons.upload_file, color: esquema.primary),
     };

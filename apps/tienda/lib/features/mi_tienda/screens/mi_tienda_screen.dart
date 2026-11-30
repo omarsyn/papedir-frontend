@@ -12,6 +12,7 @@ import '../../../core/widgets/mensajes.dart';
 import '../../../core/widgets/vista_async.dart';
 import '../../cartera/cartera_screen.dart';
 import '../../cupones/cupones_screen.dart';
+import '../../documentos/documentos_screen.dart';
 import '../../home/navegacion_provider.dart';
 import '../../horario/horario_screen.dart';
 import '../../perfil/perfil_screen.dart';
@@ -218,6 +219,19 @@ class MiTiendaScreen extends ConsumerWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const CarteraScreen(),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.badge_outlined),
+                  title: const Text('Mis documentos'),
+                  subtitle: const Text('INE, comprobante de domicilio y constancia fiscal'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DocumentosScreen(),
                       ),
                     );
                   },

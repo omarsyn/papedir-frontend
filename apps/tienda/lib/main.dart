@@ -3,7 +3,6 @@ import 'package:core/core.dart'
         AppTipo,
         AuthState,
         LoginScreen,
-        PendingReviewScreen,
         authProvider,
         dioProvider,
         preferenciasRemotasProvider,
@@ -25,6 +24,7 @@ import 'features/home/navegacion_provider.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/recuperar/recuperar_screen.dart';
 import 'features/registro/screens/registro_screen.dart';
+import 'features/revision/revision_screen.dart';
 import 'features/terminos/terminos_pendientes_screen.dart';
 
 /// Estado de Riverpod de la app; se crea en main() para poder cambiar de
@@ -177,7 +177,8 @@ class PaPedirTienda extends ConsumerWidget {
       // Hay términos nuevos: se aceptan antes de entrar.
       inicio = const TerminosPendientesScreen();
     } else if (pendiente) {
-      inicio = const PendingReviewScreen();
+      // Sube su INE y espera a que soporte apruebe la tienda.
+      inicio = const RevisionScreen();
     } else {
       inicio = const HomeShell();
     }
