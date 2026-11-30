@@ -9,6 +9,8 @@ import { useAvisos } from './Avisos';
 import { Cargando, Chip, ErrorCarga } from './Basicos';
 import { CarteraCuenta } from './Cartera';
 import { AjusteCartera, BorrarDocumento, DesconectarRepartidor, DireccionesCliente, PedidosDeCuenta, SubirDocumento, VehiculoRepartidor } from './ControlCuenta';
+import { useCategorias } from './FormularioTienda';
+import { MapaPedido } from './MapaPedido';
 import { NuevoPedido } from './NuevoPedido';
 import { Dialogo, DialogoMotivo } from './Dialogo';
 
@@ -18,6 +20,7 @@ type Documento = Esquemas['Documento'];
 export function FichaCuenta({ id, onCerrar }: { id: string; onCerrar: () => void }) {
   const { esAdmin, usuario: yo } = useSesion();
   const { avisar } = useAvisos();
+  const { nombre: nombreCategoria } = useCategorias();
   const cache = useQueryClient();
   const [viendo, setViendo] = useState<{ doc: Documento; url: string } | null>(null);
   const [aRechazar, setARechazar] = useState<Documento | null>(null);
@@ -161,8 +164,15 @@ export function FichaCuenta({ id, onCerrar }: { id: string; onCerrar: () => void
                     <dt>{u!.tiendas.length > 1 ? 'Sucursales' : 'Tienda'}</dt>
                     <dd>
                       {u!.tiendas.map((t) => (
-                        <div key={t.id}>
-                          {t.nombre} <span className="texto-secundario texto-chico">{t.abierta ? 'abierta' : 'cerrada'}</span>
+                        <div key={t.id} className="ficha-tienda">
+                          <div>
+                            {t.nombre} <span className="texto-secundario texto-chico">{t.abierta ? 'abierta' : 'cerrada'}</span>
+                          </div>
+                          <div className="texto-secundario texto-chico">
+                            {[t.categoria && nombreCategoria(t.categoria), t.telefono].filter(Boolean).join(' · ')}
+                          </div>
+                          {t.direccion && <div>{t.direccion}</div>}
+                          {t.ubicacion && <MapaPedido puntos={[{ pos: t.ubicacion, texto: t.nombre ?? 'Tienda', tipo: 'tienda' }]} alto={180} />}
                         </div>
                       ))}
                     </dd>
